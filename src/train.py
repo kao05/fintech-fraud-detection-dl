@@ -107,9 +107,7 @@ def train_model(model, train, dev, cfg, strategy, seed, *, kind, variant="", hyp
         loss = keras.losses.BinaryCrossentropy()
         class_weight = compute_class_weights(y_tr_a, imb["class_weight_mode"])["class_weight"]
     else:
-        loss = keras.losses.BinaryFocalCrossentropy(
-            gamma=gamma, alpha=alpha if alpha is not None else 0.25,
-            apply_class_balancing=alpha is not None)
+        loss = focal_loss(gamma, alpha)        # estable para gamma < 1
         class_weight = None
 
     optimizer_args = {"learning_rate": lr}
@@ -158,3 +156,26 @@ def train_model(model, train, dev, cfg, strategy, seed, *, kind, variant="", hyp
         from src.evaluate import evaluate_scores
         out["metrics"] = evaluate_scores(y_dv_a, p_dv, cfg)
     return out
+
+def focal_loss(gamma: float, alpha: float | None = None, eps: float = 1e-7):
+    """Focal loss numéricamente estable (equivale a la de Keras salvo en predicciones saturadas).
+
+    La de Keras calcula (1 - p_t)**gamma sin recortar: con gamma < 1 y p_t = 1 exacto, el gradiente
+    es infinito * 0 = NaN. Aquí se recorta la predicción y la base de la potencia a [eps, 1].
+    alpha: peso de la clase positiva (la negativa pesa 1 - alpha); None = sin balanceo.
+    """
+    from keras import ops
+
+    def loss(y_true, y_pred):
+        y_true = ops.cast(y_true, y_pred.dtype)
+        p = ops.clip(y_pred, eps, 1.0 - eps)
+        p_t = y_true * p + (1.0 - y_true) * (1.0 - p)
+        ce = -ops.log(p_t)
+        factor = ops.power(ops.maximum(1.0 - p_t, eps), gamma)
+        out = factor * ce
+        if alpha is not None:
+            out = (y_true * alpha + (1.0 - y_true) * (1.0 - alpha)) * out
+        return ops.mean(out, axis=-1)
+
+    loss.__name__ = f"focal_g{gamma:g}"
+    return loss

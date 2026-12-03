@@ -151,14 +151,28 @@ def run_one(ctx: dict, kind: str, trial: dict, strategy: str, seed: int, *,
     model = build_model(kind, cfg, ctx["n_features"], ctx["vocab"], **trial["arch"])
     x_tr, x_dv = _inputs(ctx, kind)
     kw = {"focal_gamma": focal["gamma"], "focal_alpha": focal["alpha"]} if strategy == "focal" else {}
-    return train_model(model, (x_tr, ctx["y_tr"]), (x_dv, ctx["y_dv"]), cfg, strategy, seed,
-                       kind=kind, variant=variant, hyperparams=trial["arch"],
-                       learning_rate=trial["train"]["learning_rate"],
-                       batch_size=trial["train"]["batch_size"], n_features=ctx["n_features"],
-                       save_preds=True, notes=notes, **kw)
+    try:
+        return train_model(model, (x_tr, ctx["y_tr"]), (x_dv, ctx["y_dv"]), cfg, strategy, seed,
+                           kind=kind, variant=variant, hyperparams=trial["arch"],
+                           learning_rate=trial["train"]["learning_rate"],
+                           batch_size=trial["train"]["batch_size"], n_features=ctx["n_features"],
+                           save_preds=True, notes=notes, **kw)
+    except FloatingPointError as e:            # divergencia: se registra (PR-AUC vacío) y la tanda continúa
+        from src.evaluate import log_result
+        hp = {"arch": kind, **trial["arch"], **trial["train"], "strategy": strategy}
+        if focal:
+            hp.update({"focal_gamma": focal["gamma"], "focal_alpha": focal["alpha"]})
+        log_result({"stage": "nn", "model": kind, "variant": variant, "cost_strategy": strategy,
+                    "seed": seed, "hyperparams": hp, "n_features": ctx["n_features"],
+                    "pr_auc": float("nan"), "notes": f"DIVERGIÓ: {e}"}, cfg["results"]["path"])
+        return None
 
 
 def _report(kind, vid, trial, seed, out, extra=""):
+    if out is None:
+        print(f"{kind:<17}{vid:<34} s{seed:<3}| {describe(trial)}{extra} | DIVERGIÓ (predicciones no finitas): "
+              f"registrada en results.csv y omitida")
+        return
     m = out["metrics"]
     print(f"{kind:<17}{vid:<34} s{seed:<3}| {describe(trial)}{extra} | época {out['best_epoch']:>3} | "
           f"PR-AUC dev {m['pr_auc']:.4f} | {out['train_time_s'] / 60:.1f} min")

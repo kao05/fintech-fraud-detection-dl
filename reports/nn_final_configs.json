@@ -1,0 +1,256 @@
+{
+  "mlp": {
+    "class_weight": {
+      "variant": "cw_15",
+      "arch": {
+        "hidden": [
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "train": {
+        "learning_rate": 0.003,
+        "batch_size": 1024
+      },
+      "focal": null,
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.4906169622136834,
+        "69": 0.5030176675186355,
+        "79": 0.5028449029236055
+      },
+      "weights_pattern": "models/nn/mlp_class_weight_cw_15_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/mlp_class_weight_cw_15_s<seed>_dev.npy"
+    },
+    "focal": {
+      "variant": "focal_cw_15_g1_a0.75",
+      "arch": {
+        "hidden": [
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "train": {
+        "learning_rate": 0.003,
+        "batch_size": 1024
+      },
+      "focal": {
+        "gamma": 1.0,
+        "alpha": 0.75
+      },
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.4873145991614709,
+        "69": 0.5080816905506605,
+        "79": 0.4671908384501345
+      },
+      "weights_pattern": "models/nn/mlp_focal_focal_cw_15_g1_a0.75_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/mlp_focal_focal_cw_15_g1_a0.75_s<seed>_dev.npy"
+    }
+  },
+  "mlp_regularizado": {
+    "class_weight": {
+      "variant": "cw_11",
+      "arch": {
+        "hidden": [
+          512,
+          512
+        ],
+        "dropout": 0.5,
+        "l2": 1e-05
+      },
+      "train": {
+        "learning_rate": 0.003,
+        "batch_size": 2048
+      },
+      "focal": null,
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.5463004605455885,
+        "69": 0.5358140222549592,
+        "79": 0.5292727534439533
+      },
+      "weights_pattern": "models/nn/mlp_regularizado_class_weight_cw_11_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/mlp_regularizado_class_weight_cw_11_s<seed>_dev.npy"
+    },
+    "focal": {
+      "variant": "focal_cw_11_g1_a0.75",
+      "arch": {
+        "hidden": [
+          512,
+          512
+        ],
+        "dropout": 0.5,
+        "l2": 1e-05
+      },
+      "train": {
+        "learning_rate": 0.003,
+        "batch_size": 2048
+      },
+      "focal": {
+        "gamma": 1.0,
+        "alpha": 0.75
+      },
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.5292862930134588,
+        "69": 0.5264831625950198,
+        "79": 0.506866853254584
+      },
+      "weights_pattern": "models/nn/mlp_regularizado_focal_focal_cw_11_g1_a0.75_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/mlp_regularizado_focal_focal_cw_11_g1_a0.75_s<seed>_dev.npy"
+    }
+  },
+  "mlp_embeddings": {
+    "class_weight": {
+      "variant": "cw_10",
+      "arch": {
+        "hidden": [
+          256,
+          128,
+          64,
+          32
+        ],
+        "dropout": 0.4,
+        "l2": 1e-05,
+        "emb": {
+          "cap": 32,
+          "factor": 1.6,
+          "power": 0.56
+        }
+      },
+      "train": {
+        "learning_rate": 0.002,
+        "batch_size": 2048
+      },
+      "focal": null,
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.5815785736581284,
+        "69": 0.5957957446199216,
+        "79": 0.5549285127188194
+      },
+      "weights_pattern": "models/nn/mlp_embeddings_class_weight_cw_10_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/mlp_embeddings_class_weight_cw_10_s<seed>_dev.npy"
+    },
+    "focal": {
+      "variant": "focal_cw_10_g1_a0.75",
+      "arch": {
+        "hidden": [
+          256,
+          128,
+          64,
+          32
+        ],
+        "dropout": 0.4,
+        "l2": 1e-05,
+        "emb": {
+          "cap": 32,
+          "factor": 1.6,
+          "power": 0.56
+        }
+      },
+      "train": {
+        "learning_rate": 0.002,
+        "batch_size": 2048
+      },
+      "focal": {
+        "gamma": 1.0,
+        "alpha": 0.75
+      },
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.5528935856126014,
+        "69": 0.548124972140102,
+        "79": 0.5619433860175369
+      },
+      "weights_pattern": "models/nn/mlp_embeddings_focal_focal_cw_10_g1_a0.75_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/mlp_embeddings_focal_focal_cw_10_g1_a0.75_s<seed>_dev.npy"
+    }
+  },
+  "residual_mlp": {
+    "class_weight": {
+      "variant": "cw_10",
+      "arch": {
+        "width": 256,
+        "n_blocks": 3,
+        "dropout": 0.4,
+        "l2": 1e-05
+      },
+      "train": {
+        "learning_rate": 0.001,
+        "batch_size": 1024
+      },
+      "focal": null,
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.5190557677197873,
+        "69": 0.5245098815696978,
+        "79": 0.5199868282559138
+      },
+      "weights_pattern": "models/nn/residual_mlp_class_weight_cw_10_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/residual_mlp_class_weight_cw_10_s<seed>_dev.npy"
+    },
+    "focal": {
+      "variant": "focal_cw_10_g1_a0.75",
+      "arch": {
+        "width": 256,
+        "n_blocks": 3,
+        "dropout": 0.4,
+        "l2": 1e-05
+      },
+      "train": {
+        "learning_rate": 0.001,
+        "batch_size": 1024
+      },
+      "focal": {
+        "gamma": 1.0,
+        "alpha": 0.75
+      },
+      "seeds": [
+        19,
+        69,
+        79
+      ],
+      "pr_auc_per_seed": {
+        "19": 0.5031337224188147,
+        "69": 0.5197549459554833,
+        "79": 0.5090157088927177
+      },
+      "weights_pattern": "models/nn/residual_mlp_focal_focal_cw_10_g1_a0.75_s<seed>.weights.h5",
+      "dev_preds_pattern": "reports/preds/residual_mlp_focal_focal_cw_10_g1_a0.75_s<seed>_dev.npy"
+    }
+  }
+}

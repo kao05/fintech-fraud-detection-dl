@@ -1,6 +1,6 @@
 # Deep Learning-Based Financial Transaction Fraud Detection: A Comparative Study of Neural Network Architectures
 
-> **Estado:** Etapa 1 (EDA) completa · Etapa 2 (preparación y protocolo) completa · Etapa 3 (modelado) en curso
+> **Estado:** Etapa 1 (EDA) completa · Etapa 2 (preparación y protocolo) completa · Etapa 3 (modelado, resultados en dev) completa · Etapa 4 (evaluación en test y publicación) pendiente
 
 ## Problema
 
@@ -100,6 +100,7 @@ La matriz final tiene **383 columnas** (`X`) más **13 índices enteros** para l
 - **Costo asimétrico:** pesos de clase (y/o focal loss) durante el entrenamiento; el umbral se elige según costo esperado (`c_FN = 10`, `c_FP = 1`, supuestos ajustables en `configs/default.yaml`) y una precisión objetivo de 0.5.
 - **Reproducibilidad:** semillas `[19, 69, 79]`; la búsqueda de hiperparámetros usa la primera y la configuración final se repite con las tres (media ± desviación).
 - **Todo parámetro** (semillas, fracciones del split, umbrales, costos, hiperparámetros) sale de `configs/default.yaml`.
+- **Búsqueda de hiperparámetros:** aleatoria, con 20 configuraciones por arquitectura (profundidad, ancho, Dropout, L2, tasa de aprendizaje, tamaño de lote y dimensión de los embeddings) con pesos de clase y la semilla 19. Las 3 mejores de cada arquitectura se repiten con las semillas 69 y 79 y gana la de mejor media. Para la focal loss se probó una rejilla de γ × α (20 combinaciones) con la mejor arquitectura y la ganadora se aplicó a las cuatro. En total, unas 135 corridas, todas registradas en `reports/results.csv`.
 
 ## Modelos
 
@@ -112,6 +113,18 @@ La matriz final tiene **383 columnas** (`X`) más **13 índices enteros** para l
 | | 4. Residual MLP | Bloques densos, Batch Normalization, ReLU, conexiones residuales |
 | Opcional | Autoencoder | Si alcanza el tiempo |
 
+---
+
+**Configuraciones finales (elegidas en dev):**
+
+| Modelo | Configuración |
+|---|---|
+| MLP convencional | 4 capas de 128 unidades, ReLU, inicialización He; tasa de aprendizaje 0.003; lote 1024 |
+| MLP regularizada | 512-512; Dropout 0.5; L2 1e-5; Batch Normalization; tasa 0.003; lote 2048 |
+| MLP con embeddings | 256-128-64-32; Dropout 0.4; L2 1e-5; Batch Normalization; embeddings de hasta 32 dimensiones; tasa 0.002; lote 2048 |
+| Residual MLP | ancho 256, 3 bloques residuales; Dropout 0.4; L2 1e-5; Batch Normalization; tasa 0.001; lote 1024 |
+| Focal loss (común) | γ = 1, α = 0.75 |
+
 ## Métricas
 
 1. PR-AUC (principal)
@@ -123,19 +136,40 @@ La matriz final tiene **383 columnas** (`X`) más **13 índices enteros** para l
 7. Costo esperado
 8. Calibración (Brier y curva de confiabilidad)
 
-## Resultados
+## Resultados en validación
 
-*Los baselines y las redes se completan en las Etapas 3 y 4 (primero en dev; la versión final, en test).*
+Todas las cifras son en **dev** (88,581 transacciones, 3,042 fraudes; piso de PR-AUC 0.0343): sirven para comparar y elegir modelos, no son la estimación final. La evaluación única en test se hace en la Etapa 4.
 
-| Modelo | Estrategia de costo | PR-AUC | ROC-AUC | Recall @ precisión fija | Costo esperado |
-|---|---|---|---|---|---|
-| Sin información (piso, en dev) | — | 0.0343 | 0.500 | — | — |
-| Regresión logística | — | — | — | — | — |
-| XGBoost | — | — | — | — | — |
-| MLP convencional | — | — | — | — | — |
-| MLP regularizada | — | — | — | — | — |
-| MLP con embeddings | — | — | — | — | — |
-| Residual MLP | — | — | — | — | — |
+| Modelo | Estrategia de costo | PR-AUC | ROC-AUC | Recall @ precisión 0.5 | Costo mín. relativo | Semillas |
+|---|---|---|---|---|---|---|
+| Sin información (piso) | — | 0.0343 | 0.500 | 0.000 | 1.000 | — |
+| Regresión logística | pesos de clase | 0.450 | 0.860 | 0.408 | 0.561 | 1 (determinista) |
+| XGBoost | scale_pos_weight | 0.565 ± 0.007 | 0.909 ± 0.001 | 0.548 ± 0.017 | 0.479 ± 0.006 | 3 |
+| MLP convencional | pesos de clase | 0.499 ± 0.007 | 0.862 ± 0.007 | 0.488 ± 0.019 | 0.528 ± 0.014 | 3 |
+| MLP convencional | focal loss | 0.488 ± 0.020 | 0.868 ± 0.009 | 0.469 ± 0.025 | 0.540 ± 0.019 | 3 |
+| MLP regularizada | pesos de clase | 0.537 ± 0.009 | 0.885 ± 0.000 | 0.517 ± 0.002 | 0.500 ± 0.007 | 3 |
+| MLP regularizada | focal loss | 0.521 ± 0.012 | 0.885 ± 0.005 | 0.498 ± 0.005 | 0.518 ± 0.004 | 3 |
+| MLP con embeddings | pesos de clase | 0.577 ± 0.021 | 0.909 ± 0.004 | 0.592 ± 0.017 | 0.450 ± 0.006 | 3 |
+| MLP con embeddings | focal loss | 0.554 ± 0.007 | 0.890 ± 0.006 | 0.552 ± 0.015 | 0.478 ± 0.007 | 3 |
+| Residual MLP | pesos de clase | 0.521 ± 0.003 | 0.864 ± 0.002 | 0.513 ± 0.001 | 0.503 ± 0.003 | 3 |
+| Residual MLP | focal loss | 0.511 ± 0.008 | 0.866 ± 0.012 | 0.502 ± 0.001 | 0.519 ± 0.010 | 3 |
+
+Dev: 88,581 transacciones, 3,042 fraudes. Redes y XGBoost: media ± desviación de las semillas [19, 69, 79]. Costo mín. relativo = costo esperado mínimo en dev (c_FN=10, c_FP=1) dividido entre el costo de no marcar nada (menor es mejor).
+
+<p align="center">
+  <img src="reports/figures/24_comparacion_modelos_dev.png" width="85%" alt="PR-AUC en dev por modelo">
+</p>
+<p align="center">
+  <img src="reports/figures/21_pr_curves_dev.png" width="95%" alt="Curvas precisión-recall en dev">
+</p>
+
+### Lectura de los resultados
+
+1. **Todos los modelos superan el piso con amplio margen.** La regresión logística alcanza un PR-AUC de 0.450 (13 veces el piso) y hasta la MLP convencional la supera (0.499 ± 0.007).
+2. **Regularizar, usar embeddings y añadir conexiones residuales mejora a la MLP convencional.** Las tres arquitecturas la superan en todas las semillas, sin solapamiento de rangos: embeddings 0.577 ± 0.021, regularizada 0.537 ± 0.009 y residual 0.521 ± 0.003. El orden es embeddings > regularizada > residual > convencional. La hipótesis del proyecto se sostiene en dev, con un matiz: la mayor capacidad por sí sola no explica la mejora, porque la residual (la más grande) queda por debajo de la regularizada.
+3. **Solo la MLP con embeddings alcanza a XGBoost** (0.577 ± 0.021 frente a 0.565 ± 0.007). La diferencia es menor que la variabilidad entre semillas de la red, por lo que no se puede afirmar que lo supere; las otras tres redes quedan por debajo de XGBoost en todas las semillas. La MLP con embeddings también obtiene el mejor ROC-AUC (0.909), el mayor recall a precisión 0.5 (0.592) y el menor costo mínimo relativo (0.450).
+4. **La focal loss no aportó ventaja.** Con pesos de clase el PR-AUC es igual o mayor en las cuatro arquitecturas (entre 0.011 y 0.023 más), por lo que se prefiere la estrategia más simple.
+5. **El orden se mantiene sin la semilla usada para elegir.** Con las semillas 69 y 79, que no intervinieron en la selección de hiperparámetros, el PR-AUC es 0.503 (convencional), 0.533 (regularizada), 0.575 (embeddings) y 0.522 (residual), frente a ≈ 0.57 de XGBoost.
 
 ## Estructura del proyecto
 
@@ -157,7 +191,7 @@ fintech-fraud-detection/
 │   ├── 03_baselines.ipynb
 │   ├── 04_neural_networks.ipynb
 │   └── 05_evaluation.ipynb
-├── src/                     # data.py, split.py, preprocessing.py, models.py, train.py, evaluate.py
+├── `src/`: `data.py`, `split.py`, `preprocessing.py`, `models.py`, `train.py`, `search.py`, `runtime.py` y `evaluate.py`
 ├── tests/test_no_leakage.py # max(t_train) < min(t_dev) < min(t_test), sin fugas
 ├── reports/                 # figures/, results.csv
 └── docs/model_card.md
@@ -191,4 +225,7 @@ train = load_split(cfg, "train")   # {'X', 'idx', 'y', 'meta'}
 - `has_identity` es un artefacto de recolección (el 24.4% de las transacciones tiene registro de identidad): puede no existir en otro entorno.
 - Los precios recurrentes (`amt_freq`, `amt_price_point`) pueden cambiar con el tiempo, y el 19% de las filas tiene una tarjeta (`card1`) poco frecuente que cae en la categoría "desconocido".
 - Solo comercio electrónico sin tarjeta presente.
-
+- Ruido entre semillas: la desviación del PR-AUC en dev va de 0.003 a 0.021 según el modelo, así que diferencias menores de ~0.02 no son concluyentes con 3 semillas.
+- Selección en dev: los hiperparámetros, la época de parada, la arquitectura y la estrategia de costo se eligieron con dev, por lo que sus cifras son algo optimistas; la semilla usada en la búsqueda (19) introduce un sesgo pequeño.
+- Focal loss: (γ, α) se buscaron solo con la mejor arquitectura y se aplicaron a las demás, y las arquitecturas se afinaron con pesos de clase; la comparación favorece a esta última estrategia.
+- La búsqueda es acotada (20 configuraciones por arquitectura sobre valores discretos) y las ablaciones de imputación (con 0 y NaN nativos) no se realizaron. No se incluyó un autoencoder.
