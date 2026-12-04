@@ -1,0 +1,7 @@
+Bloque,Operaciones,Salida,Activación,Inicialización,Regularización,Parámetros
+Entrada,X (383),"(383,)",—,—,—,0
+Capa oculta 1,Dense(128) → ReLU,"(128,)",ReLU,HeNormal,—,"49,152"
+Capa oculta 2,Dense(128) → ReLU,"(128,)",ReLU,HeNormal,—,"16,512"
+Capa oculta 3,Dense(128) → ReLU,"(128,)",ReLU,HeNormal,—,"16,512"
+Capa oculta 4,Dense(128) → ReLU,"(128,)",ReLU,HeNormal,—,"16,512"
+Salida,Dense(1) → Sigmoide,"(1,)",Sigmoide,GlorotUniform,—,129

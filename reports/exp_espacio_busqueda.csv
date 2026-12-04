@@ -1,0 +1,15 @@
+Hiperparámetro,Valores explorados,MLP,Regularizada,Embeddings,Residual
+Tasa de aprendizaje,"3e-4, 5e-4, 1e-3, 2e-3, 3e-3",✔,✔,✔,✔
+Tamaño de lote,"1024, 2048, 4096",✔,✔,✔,✔
+Número de capas ocultas,"1, 2, 3, 4",✔,✔,✔,—
+Neuronas por capa,"64, 128, 256, 512",✔,✔,✔,—
+Forma de las capas,"constante, embudo",✔,✔,✔,—
+Dropout,"0, 0.1, 0.2, 0.3, 0.4, 0.5",—,✔,✔,✔
+Regularización L2,"0, 1e-6, 1e-5, 1e-4, 1e-3",—,✔,✔,✔
+Ancho del bloque residual,"128, 256, 512",—,—,—,✔
+Número de bloques residuales,"1, 2, 3, 4",—,—,—,✔
+Dimensión máx. de embedding,"8, 16, 32, 64",—,—,✔,—
+Combinaciones posibles,—,420,"12,600","50,400","5,400"
+Configuraciones probadas,búsqueda aleatoria,20,20,20,20
+Focal loss: γ,"0.5, 1, 2, 3",*,*,*,*
+Focal loss: α,"ninguno, 0.25, 0.5, 0.75, 0.9",*,*,*,*

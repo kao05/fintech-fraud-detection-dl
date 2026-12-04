@@ -1,0 +1,54 @@
+{
+  "variant": "xgb_trial_09",
+  "params": {
+    "learning_rate": 0.05,
+    "max_depth": 10,
+    "min_child_weight": 5,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 5
+  },
+  "scale_pos_weight": 27.4343,
+  "n_estimators_max": 3000,
+  "early_stopping_rounds": 100,
+  "seeds": [
+    19,
+    69,
+    79
+  ],
+  "per_seed": {
+    "19": {
+      "pr_auc": 0.6289267290232731,
+      "best_iter": 2684,
+      "refit_n_estimators": 2685
+    },
+    "69": {
+      "pr_auc": 0.6303246362991705,
+      "best_iter": 2988,
+      "refit_n_estimators": 2989
+    },
+    "79": {
+      "pr_auc": 0.6285893790427816,
+      "best_iter": 2991,
+      "refit_n_estimators": 2992
+    }
+  },
+  "pr_auc_dev_mean": 0.6292802481217418,
+  "pr_auc_dev_std": 0.0007512262203442835,
+  "finalists": {
+    "xgb_trial_09": {
+      "mean": 0.6292802481217418,
+      "std": 0.0007512262203442835
+    },
+    "xgb_trial_03": {
+      "mean": 0.6264378902020352,
+      "std": 0.0016979959396213197
+    },
+    "xgb_trial_12": {
+      "mean": 0.6146839660286639,
+      "std": 0.0021514044952430605
+    }
+  },
+  "reference_stage3_in_finalists": false,
+  "n_trials": 20
+}

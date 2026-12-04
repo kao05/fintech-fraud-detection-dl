@@ -1,0 +1,5 @@
+Bloque,Operaciones,Salida,Activación,Inicialización,Regularización,Parámetros
+Entrada,X (383),"(383,)",—,—,—,0
+Capa oculta 1,Dense(512) → BN → ReLU → Dropout 0.5,"(512,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.5","198,144"
+Capa oculta 2,Dense(512) → BN → ReLU → Dropout 0.5,"(512,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.5","264,192"
+Salida,Dense(1) → Sigmoide,"(1,)",Sigmoide,GlorotUniform,—,513

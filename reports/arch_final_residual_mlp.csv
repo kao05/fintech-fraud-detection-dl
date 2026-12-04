@@ -1,0 +1,10 @@
+Bloque,Operaciones,Salida,Activación,Inicialización,Regularización,Parámetros
+Entrada,X (383),"(383,)",—,—,—,0
+Proyección,Dense(256) → BN → ReLU,"(256,)",ReLU,HeNormal,L2 1e-05,"99,072"
+Residual 1a,Dense(256) → BN → ReLU → Dropout 0.4,"(256,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","66,560"
+Residual 1b,Dense(256) → BN → Add (skip) → ReLU,"(256,)",ReLU,HeNormal,L2 1e-05,"66,560"
+Residual 2a,Dense(256) → BN → ReLU → Dropout 0.4,"(256,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","66,560"
+Residual 2b,Dense(256) → BN → Add (skip) → ReLU,"(256,)",ReLU,HeNormal,L2 1e-05,"66,560"
+Residual 3a,Dense(256) → BN → ReLU → Dropout 0.4,"(256,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","66,560"
+Residual 3b,Dense(256) → BN → Add (skip) → ReLU,"(256,)",ReLU,HeNormal,L2 1e-05,"66,560"
+Salida,Dense(1) → Sigmoide,"(1,)",Sigmoide,GlorotUniform,—,257

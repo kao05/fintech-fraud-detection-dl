@@ -1,0 +1,11 @@
+Hiperparámetro,MLP,Regularizada,Embeddings,Residual
+Capas ocultas,4 × 128,2 × 512,256 - 128 - 64 - 32,—
+Ancho del bloque residual,—,—,—,256
+Bloques residuales,—,—,—,3
+Dropout,—,0.5,0.4,0.4
+Regularización L2,—,1e-5,1e-5,1e-5
+Dim. máx. de embedding,—,—,32,—
+Tasa de aprendizaje,0.003,0.003,0.002,0.001
+Tamaño de lote,1024,2048,2048,1024
+PR-AUC dev · pesos de clase,0.499 ± 0.007,0.537 ± 0.009,0.577 ± 0.021,0.521 ± 0.003
+PR-AUC dev · focal,0.488 ± 0.020,0.521 ± 0.012,0.554 ± 0.007,0.511 ± 0.008

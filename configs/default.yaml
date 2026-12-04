@@ -11,6 +11,14 @@ paths:
   models_dir: models
   figures_dir: reports/figures
   merged_file: data/processed/train_merged.parquet
+  # --- Etapa 4 ---
+  preds_test_dir: reports/preds_test      # predicciones en test (ignorado en git)
+  freeze_file: reports/freeze.json        # lo escrito ANTES de tocar el test
+  test_lock: reports/test_lock.json       # candado: se escribe antes de leer test_*.parquet
+  baselines_dir: models/baselines         # logística y XGBoost reajustados con train (ignorado en git)
+  test_results: reports/test_results.csv  # una fila por modelo x estrategia x semilla
+  nn_final_configs: reports/nn_final_configs.json   # entra en el hash de congelación
+  calibrators_file: reports/calibrators.json   # calibradores ajustados con dev, uno por corrida
 
 seeds: [19, 69, 79]          # semilla principal = seeds[0]; las 3 se usan para repetir la configuración final
 
@@ -133,3 +141,57 @@ nn:
 runtime:
   n_threads: 6          # mitad de los 12 hilos del Ryzen 5 7600X, para no sobrecalentar
   inter_op_threads: 2   # TensorFlow: paralelismo entre operaciones
+
+
+# ============================================================
+# ETAPA 4: evaluación final
+# Todo lo de este bloque se congela en reports/freeze.json (con su hash)
+# ANTES de abrir el test. Después de ver el test no se cambia nada.
+# ============================================================
+final_eval:
+  thresholds:
+    rules: [target_precision, min_cost, best_f1]   # se eligen en dev, POR CORRIDA (modelo x estrategia x semilla)
+    primary: target_precision                      # punto de operación principal (decisión abierta 3)
+  bootstrap: {n: 1000, block: day, seed: 19}       # bloques = TransactionDT // 86400 en test (~31 días)
+  primary_reading_rule:                            # regla de lectura fijada de antemano
+    same_sign_in_all_seeds: true
+    ci_level: 0.95
+    ci_excludes_zero: true
+  cost:
+    fn_fp_ratios: [2, 5, 10, 20, 50]               # sensibilidad de c_FN / c_FP (10 es el supuesto base)
+    amount_weighted: {fp_fixed: [1, 5]}            # FN cuesta el importe; FP, un costo fijo (decisión abierta 4)
+  alert_budget: [0.005, 0.01, 0.02, 0.05]          # fracción de transacciones marcadas (top k%)
+  calibration:
+    bins: 10
+    binning: quantile
+    recalibrate: isotonic                          # isotonic | platt | none (decisión abierta 2); solo con dev
+  importance:
+    n_repeats: 5
+    dev_sample: 40000                              # filas de dev para la permutación (no se usa test)
+    top_individual: 20                             # permutación individual de las 20 variables principales
+    shap_rows: 5000                                # SHAP solo para XGBoost (requiere instalar shap)
+  fn_profile:
+    amount_quantiles: [0.25, 0.5, 0.75, 0.9]      # cuantiles del importe calculados con train
+  analysis_seed_rule: median_dev_pr_auc            # semilla de análisis: PR-AUC de dev mediana
+  reproduction_check:                              # prueba de reproducción de la Acción 3 (antes del test)
+    nn_pr_auc_tol: 1.0e-4
+    xgb_pr_auc_tol: 5.0e-3                         # mayor: cambia el número de hilos y el reajuste sin early stopping
+  exploratory:
+    ensembles: false                               # decisión abierta 6: sin ensambles; si se activan, antes de congelar
+    sample_bootstrap: false                        # decisión abierta 7: bootstrap sobre transacciones sueltas
+
+xgb_search:                                        # búsqueda acotada en dev (Acción 2), presupuesto comparable al de las redes
+  n_trials: 20
+  n_finalists: 3                                   # las 3 mejores se repiten con seeds[1] y seeds[2]
+  include_default: true                           # corre también la config de la Etapa 3 (referencia, variant xgb_ref_stage3) con el mismo código
+  seed: 19
+  n_estimators_max: 3000                           # con learning_rate 0.02 hacen falta más árboles que los 2000 de la Etapa 3
+  early_stopping_rounds: 100                       # misma regla de parada que en la Etapa 3
+  final_config_file: reports/xgb_final_config.json
+  space:
+    learning_rate: [0.02, 0.05, 0.1]
+    max_depth: [4, 6, 8, 10]
+    min_child_weight: [1, 5, 20]
+    subsample: [0.6, 0.8, 1.0]
+    colsample_bytree: [0.5, 0.7, 0.8, 0.9]         # 0.8 incluido: es el valor usado en la Etapa 3
+    reg_lambda: [1, 5, 20]

@@ -1,0 +1,9 @@
+Bloque,Operaciones,Salida,Activación,Inicialización,Regularización,Parámetros
+Entrada,X (383) + 13 índices,"(383,)",—,—,—,0
+Embeddings,13 × Embedding (dim 5-32),237 (concat.),—,RandomUniform,L2 1e-05,"62,177"
+Concatenación,Concatenate,"(620,)",—,—,—,0
+Capa oculta 1,Dense(256) → BN → ReLU → Dropout 0.4,"(256,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","159,744"
+Capa oculta 2,Dense(128) → BN → ReLU → Dropout 0.4,"(128,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","33,280"
+Capa oculta 3,Dense(64) → BN → ReLU → Dropout 0.4,"(64,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","8,448"
+Capa oculta 4,Dense(32) → BN → ReLU → Dropout 0.4,"(32,)",ReLU,HeNormal,"L2 1e-05, Dropout 0.4","2,176"
+Salida,Dense(1) → Sigmoide,"(1,)",Sigmoide,GlorotUniform,—,33
