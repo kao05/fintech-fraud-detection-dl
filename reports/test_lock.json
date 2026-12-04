@@ -1,0 +1,8 @@
+{
+  "first_load": {
+    "timestamp": "2026-12-04T03:04:52+00:00",
+    "freeze_hash": "fa6b2d59bf079106191abe5741bad1c8730b2be4c44e18c655371151d9ac3182",
+    "git_commit": "644ea05d2956aeb86c778ca441ad7ada196ef803",
+    "git_dirty": true
+  }
+}

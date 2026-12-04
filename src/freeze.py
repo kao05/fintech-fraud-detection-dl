@@ -10,6 +10,17 @@ import json
 import joblib
 
 from src.data import ROOT
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.evaluate import pr_auc, roc_auc
+from src.evaluate_final import brier, metrics_at_threshold
+
+BASELINES = ("logreg", "xgboost")
+
+
 
 
 def sha256_file(path) -> str:
@@ -97,3 +108,68 @@ def predict_baseline(entry, X):
     from src.baselines import predict_xgb
     m = entry["obj"]
     return predict_xgb(m, X) if entry["model"] == "xgboost" else m.predict_proba(X)[:, 1]
+
+def pred_name(key: str) -> str:
+    """'mlp_embeddings|class_weight|19' -> 'mlp_embeddings_class_weight_19_test.npy'."""
+    return key.replace("|", "_").replace("-", "det") + "_test.npy"
+
+
+def verify_frozen_files(cfg, freeze) -> int:
+    """Los pesos, los modelos y los calibradores son exactamente los que se congelaron (sha256)."""
+    bad = []
+    for key, expected in freeze["file_sha256"].items():
+        rel = cfg["paths"]["calibrators_file"] if key == "calibrators" else freeze["runs"][key]["file"]
+        if sha256_file(ROOT / rel) != expected:
+            bad.append(key)
+    if bad:
+        raise RuntimeError(f"Archivos distintos a los congelados: {bad}")
+    return len(freeze["file_sha256"])
+
+
+def load_frozen_baselines(freeze) -> dict:
+    return {k: joblib.load(ROOT / r["file"]) for k, r in freeze["runs"].items() if r["model"] in BASELINES}
+
+
+def predict_all(data, freeze, cfg, baselines, vocab, out_dir=None) -> dict:
+    """Predice con los 28 modelos congelados. Con out_dir guarda cada predicción (float64) y reutiliza
+    las ya guardadas, así que se puede reanudar sin repetir lo hecho."""
+    specs = {s["key"]: s for s in nn_run_specs(cfg)}
+    out_dir = Path(out_dir) if out_dir else None
+    if out_dir:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    P = {}
+    for key, r in freeze["runs"].items():
+        f = out_dir / pred_name(key) if out_dir else None
+        if f is not None and f.exists():
+            P[key] = np.load(f)
+            continue
+        if r["model"] in BASELINES:
+            p = predict_baseline({"model": r["model"], "obj": baselines[key]}, data["X"])
+        else:
+            p = predict_nn(specs[key], cfg, data["X"], data["idx"], vocab)
+        p = np.asarray(p, dtype="float64")
+        if not (np.isfinite(p).all() and p.min() >= 0 and p.max() <= 1):
+            raise ValueError(f"{key}: predicciones no finitas o fuera de [0, 1]")
+        if f is not None:
+            np.save(f, p)
+        P[key] = p
+    return P
+
+
+def score_all(y, P, freeze, cfg) -> pd.DataFrame:
+    """Una fila por corrida: PR-AUC, ROC-AUC, Brier y, para cada regla de umbral CONGELADO,
+    umbral, confusión, precisión, recall, F1, tasa de alertas, costo y costo relativo."""
+    y = np.asarray(y).astype(int).ravel()
+    rows = []
+    for key, p in P.items():
+        r = freeze["runs"][key]
+        row = {"key": key, "model": r["model"], "strategy": r["strategy"], "variant": r["variant"],
+               "seed": r["seed"], "n": len(y), "n_fraud": int(y.sum()), "pr_floor": float(y.mean()),
+               "pr_auc": pr_auc(y, p), "roc_auc": roc_auc(y, p), "brier": brier(y, p)}
+        for rule, thr in r["thresholds"].items():
+            m = metrics_at_threshold(y, p, thr, cfg)
+            row[f"{rule}_thr"] = np.nan if thr is None else thr
+            for k in ("tp", "fp", "fn", "tn", "precision", "recall", "f1", "alert_rate", "cost", "cost_rel"):
+                row[f"{rule}_{k}"] = m[k]
+        rows.append(row)
+    return pd.DataFrame(rows)
